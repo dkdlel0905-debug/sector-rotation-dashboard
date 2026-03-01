@@ -487,7 +487,7 @@ def main() -> None:
     # 탭 5: 섹터 순위
     with tabs[4]:
         st.subheader("🏆 섹터 순위 테이블")
-        st.caption("정렬 기준을 선택해 섹터의 강도/리스크를 비교하세요. (수익률 옆 🔴▲ / 🔵▼ 표식)")
+        st.caption("정렬 기준을 선택해 섹터의 강도/리스크를 비교하세요.")
 
         sort_key = st.selectbox("정렬 기준", ["1개월 수익률", "3개월 수익률", "상대강도", "변동성"], index=0)
 
@@ -504,18 +504,13 @@ def main() -> None:
         ascending = True if sort_key == "변동성" else False
 
         metrics_df_sorted = metrics_df.sort_values(sort_col, ascending=ascending).reset_index(drop=True)
-        metrics_df_sorted.insert(0, "순위", np.arange(1, len(metrics_df_sorted) + 1))
+        metrics_df_sorted.insert(0, "순위", range(1, len(metrics_df_sorted) + 1))
 
-        # 표시용 포맷(수익률 컬럼에 ▲/▼)
-        display_df = metrics_df_sorted.copy()
-        display_df["1주 수익률(%)"] = display_df["1주 수익률(%)"].apply(format_return_with_arrows)
-        display_df["1개월 수익률(%)"] = display_df["1개월 수익률(%)"].apply(format_return_with_arrows)
-        display_df["3개월 수익률(%)"] = display_df["3개월 수익률(%)"].apply(format_return_with_arrows)
+        # 수익률 컬럼 소수점 1자리로 반올림 (숫자 유지)
+        for col in ["1주 수익률(%)", "1개월 수익률(%)", "3개월 수익률(%)", "상대강도(%)", "변동성(%)"]:
+            metrics_df_sorted[col] = metrics_df_sorted[col].round(1)
 
-        display_df["상대강도(%)"] = display_df["상대강도(%)"].apply(lambda x: "-" if pd.isna(x) else f"{x:.1f}%")
-        display_df["변동성(%)"] = display_df["변동성(%)"].apply(lambda x: "-" if pd.isna(x) else f"{x:.1f}%")
-
-        # 최종 컬럼 구성(요구사항)
+        # 최종 컬럼 구성
         final_cols = [
             "순위",
             "섹터",
@@ -526,10 +521,24 @@ def main() -> None:
             "상대강도(%)",
             "변동성(%)",
         ]
-        st.dataframe(display_df[final_cols], use_container_width=True)
+
+        st.dataframe(
+            metrics_df_sorted[final_cols],
+            use_container_width=True,
+            hide_index=True,
+            column_config={
+                "순위": st.column_config.NumberColumn("순위", format="%d"),
+                "1주 수익률(%)": st.column_config.NumberColumn("1주 수익률(%)", format="%.1f%%"),
+                "1개월 수익률(%)": st.column_config.NumberColumn("1개월 수익률(%)", format="%.1f%%"),
+                "3개월 수익률(%)": st.column_config.NumberColumn("3개월 수익률(%)", format="%.1f%%"),
+                "상대강도(%)": st.column_config.NumberColumn("상대강도(%)", format="%.1f%%"),
+                "변동성(%)": st.column_config.NumberColumn("변동성(%)", format="%.1f%%"),
+            },
+        )
 
     st.caption("면책 조항: 본 대시보드는 정보 제공 목적이며, 투자 손익에 대한 책임을 지지 않습니다.")
 
 
 if __name__ == "__main__":
+
     main()
